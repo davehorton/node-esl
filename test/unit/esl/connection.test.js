@@ -27,6 +27,18 @@ describe('esl.Connection', function() {
             testConnectionInstance(conn);
         });
 
+        it('should not give the connect reply to a command sent on ready', function(done) {
+            conn.once('esl::ready', function() {
+                conn.sendRecv('linger', function(evt) {
+                    expect(evt.getHeader('Reply-Text')).to.equal('+OK will linger');
+                    done();
+                });
+                conn.socket.write(data.event.cmdReply('will linger') + '\n');
+            });
+
+            conn.socket.write(data.event.channelData + '\n');
+        });
+
         after(function() {
             conn.disconnect();
             serverSocket.close();
@@ -169,7 +181,8 @@ function testConnectionInstance(conn) {
     expect(conn.execLock).to.equal(false);
     expect(conn.authed).to.equal(false);
     expect(conn.channelData).to.be.null;
-    expect(conn.cmdCallbackQueue).to.be.empty;
+    //an outbound connection is still waiting for the reply to 'connect'
+    expect(conn.cmdCallbackQueue).to.have.lengthOf(conn._inbound ? 0 : 1);
     expect(conn.apiCallbackQueue).to.be.empty;
 }
 
