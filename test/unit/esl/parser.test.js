@@ -33,6 +33,18 @@ describe('esl.Parser', function() {
     describe('json events doubled', describeEvents(data.stream.json + data.stream.json));
     describe('xml events doubled', describeEvents(data.stream.xml + data.stream.xml));
 
+    it('should keep a header value that cannot be decoded as received', function(done) {
+        parser.once('esl::event', function(evt) {
+            expect(evt.getHeader('Reply-Text')).to.equal('50% off');
+            expect(evt.getHeader('latin5')).to.equal('Da%F0l%FD');
+            expect(evt.getHeader('utf8')).to.equal('Dağlı');
+            done();
+        });
+
+        //a literal %, then "Dağlı" percent-encoded from ISO-8859-9 and from UTF-8
+        socket.write('Content-Type: command/reply\nReply-Text: 50% off\nlatin5: Da%F0l%FD\nutf8: Da%C4%9Fl%C4%B1\n\n');
+    });
+
     after(function() {
         socket.end();
         serverSocket.close();
